@@ -51,8 +51,10 @@ describe 'layouts/_header', type: :view do
         allow(controller).to receive(:procedure_for_help).and_return(procedure)
       end
 
-      it 'displays the Help dropdown menu' do
+      it 'displays the Help dropdown menu, titled below the page title level (RGAA 9.1)' do
         expect(subject).to have_selector("#help-menu")
+        expect(subject).to have_css("#help-menu h2", text: I18n.t('help_dropdown.procedure_title'), visible: :all)
+        expect(subject).not_to have_css("#help-menu h1", visible: :all)
       end
     end
   end
@@ -90,8 +92,10 @@ describe 'layouts/_header', type: :view do
       expect(subject).to have_css("#lasuite-gaufre-desktop svg[aria-hidden='true']", visible: :all)
     end
 
-    it 'displays the Help dropdown menu' do
+    it 'displays the Help dropdown menu, titled below the page title level (RGAA 9.1)' do
       expect(subject).to have_selector("#help-menu")
+      expect(subject).to have_css("#help-menu h2", text: I18n.t('help_dropdown.technical_contact_title'), visible: :all)
+      expect(subject).not_to have_css("#help-menu h1", visible: :all)
     end
   end
 

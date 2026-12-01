@@ -1,5 +1,5 @@
 = image_tag('favicons/96x96.png', height: '24', alt: '')
 .fr-pl-1w
-  %h1= t('help_dropdown.problem_title', app_name: APPLICATION_NAME)
+  %h2= t('help_dropdown.problem_title', app_name: APPLICATION_NAME)
   = t('help_dropdown.problem_description')
   = link_to t('help_dropdown.problem_url_title'), t("links.common.faq.url"), class: 'fr-link fr-link--sm', **external_link_attributes(t('help_dropdown.problem_url_title'))
