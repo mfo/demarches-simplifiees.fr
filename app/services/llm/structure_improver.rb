@@ -2,6 +2,8 @@
 
 module LLM
   class StructureImprover < BaseImprover
+    VISIBLE_FIELDS_MIN = 3
+
     TOOL_DEFINITION = {
       type: 'function',
       function: {
@@ -281,6 +283,40 @@ module LLM
         verify_status: 'review',
         justification: args['justification'].to_s.presence,
       }
+    end
+
+    private
+
+    def propose_messages_with_schema(procedure_revision, schema)
+      super + [{ role: 'user', content: allowed_positions_prompt(schema) }]
+    end
+
+    # the constraints of PRIORITÉ 1 a model cannot be trusted to count, worked out for it
+    def allowed_positions_prompt(schema)
+      sections, subsections = allowed_positions(schema)
+
+      <<~TXT
+        ## POSITIONS AUTORISÉES (calculées automatiquement, à respecter strictement)
+
+        Valeurs possibles de after_stable_id pour une nouvelle section : #{sections.to_json}
+        Valeurs possibles de after_stable_id pour une sous-section, de niveau plus profond que le titre qu'elle suit : #{subsections.to_json}
+
+        Partout ailleurs, la section serait collée à un titre existant, ou l'un de ses 3 premiers champs ne serait pas toujours visible.
+        N'utilise AUCUNE autre valeur de after_stable_id. Si les deux listes sont vides, ne propose rien.
+        Une position autorisée n'est pas une position à remplir : ne propose une section que si elle regroupe des champs qui vont réellement ensemble.
+      TXT
+    end
+
+    # after which fields a title would head at least 3 always visible fields; apart, those that are titles themselves
+    def allowed_positions(schema)
+      fields = schema.map(&:with_indifferent_access)
+
+      (0..fields.size).filter_map do |index|
+        headed = fields[index..].take_while { it[:type] != 'header_section' }
+        next if headed.size < VISIBLE_FIELDS_MIN || headed.first(VISIBLE_FIELDS_MIN).any? { it[:display_condition] }
+
+        index.zero? ? [nil, false] : [fields[index - 1][:stable_id], fields[index - 1][:type] == 'header_section']
+      end.partition { |_, after_a_title| !after_a_title }.map { |positions| positions.map(&:first) }
     end
   end
 end
