@@ -337,6 +337,23 @@ module LLM
 
     private
 
+    def propose_messages_with_schema(procedure_revision, schema)
+      conditional = schema.map(&:with_indifferent_access).filter { it[:display_condition] }.pluck(:stable_id)
+      conditional.empty? ? super : super + [{ role: 'user', content: kept_fields_prompt(conditional) }]
+    end
+
+    # the model does not check display_condition by itself: the fields it protects are named for it
+    def kept_fields_prompt(conditional)
+      <<~TXT
+        ## CHAMPS À NE JAMAIS SUPPRIMER (calculés automatiquement, à respecter strictement)
+
+        Ces champs ont une display_condition : ils ne s'affichent que dans certains cas et ne sont donc jamais redondants.
+        stable_id interdits : #{conditional.to_json}
+
+        N'appelle JAMAIS l'outil pour l'un de ces stable_id, même si son libellé ressemble à celui d'un autre champ.
+      TXT
+    end
+
     def build_destroy_item(args, tdc_index:)
       data = args['destroy']
       stable_id = data.is_a?(Hash) ? data['stable_id'] : data
