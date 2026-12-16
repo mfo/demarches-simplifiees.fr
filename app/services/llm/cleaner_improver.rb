@@ -19,7 +19,7 @@ module LLM
               },
               required: %w[stable_id source_stable_id],
             },
-            justification: { type: 'string', description: 'Phrase affirmative expliquant pourquoi ces deux champs demandent la MÊME information. Format: "Le champ [source] fournit déjà [information], rendant le champ [à supprimer] redondant." Exemple: "Le champ SIRET fournit déjà la raison sociale, rendant le champ Raison sociale redondant."' },
+            justification: { type: 'string', description: 'Phrase affirmative expliquant pourquoi ces deux champs demandent la MÊME information. Format: "Le champ [source] fournit déjà [information], rendant le champ [à supprimer] redondant." Exemple: "Le champ SIRET fournit déjà la raison sociale, rendant le champ Raison sociale redondant." Désigne les champs par leur libellé, jamais par leur identifiant ni par le nom technique de leur type : l’administrateur lit cette phrase telle quelle.' },
           },
           additionalProperties: false,
         },
@@ -171,11 +171,11 @@ module LLM
         Tool calls corrects :
         {
           "destroy": { "stable_id": 30, "source_stable_id": 20 },
-          "justification": "Le champ SIRET (stable_id: 20) fournit déjà la raison sociale, rendant le champ Raison sociale (stable_id: 30) redondant."
+          "justification": "Le champ SIRET fournit déjà la raison sociale, rendant le champ Raison sociale redondant."
         }
         {
           "destroy": { "stable_id": 40, "source_stable_id": 20 },
-          "justification": "Le champ SIRET (stable_id: 20) fournit déjà l'adresse du siège social, rendant le champ Adresse du siège social (stable_id: 40) redondant."
+          "justification": "Le champ SIRET fournit déjà l'adresse du siège social, rendant le champ Adresse du siège social redondant."
         }
 
         **Exemple 2 : Sections différentes (REJETÉ)**
@@ -236,7 +236,7 @@ module LLM
         ❌ MAUVAIS tool call (INVALIDE) :
         {
           "destroy": { "stable_id": 40, "source_stable_id": 20 },
-          "justification": "Le champ Nom (stable_id: 20) fournit déjà l'adresse électronique..."
+          "justification": "Le champ Nom fournit déjà l'adresse électronique..."
         }
 
         POURQUOI C'EST INVALIDE :
@@ -264,7 +264,7 @@ module LLM
         Tool call :
         {
           "destroy": { "stable_id": 30, "source_stable_id": 20 },
-          "justification": "Le champ Adresse complète (stable_id: 20) fournit déjà le code postal, rendant le champ Code postal (stable_id: 30) redondant."
+          "justification": "Le champ Adresse complète fournit déjà le code postal, rendant le champ Code postal redondant."
         }
 
 
@@ -316,10 +316,10 @@ module LLM
         ✅ VALIDE : "Le champ SIRET (type: siret, stable_id: 20) fournit la raison sociale"
            → Le SIRET collecte automatiquement la raison sociale → source_stable_id = 20 OK
 
-        ❌ INVALIDE : "Le champ Nom (type: text, stable_id: 20) fournit l'adresse électronique"
+        ❌ INVALIDE : "Le champ Nom fournit l'adresse électronique"
            → Un Nom NE fournit PAS un email → source_stable_id = 20 FAUX → NE PAS appeler l'outil !
 
-        ❌ INVALIDE : "Le champ Nom (type: text, stable_id: 20) fournit le prénom"
+        ❌ INVALIDE : "Le champ Nom fournit le prénom"
            → Un Nom NE fournit PAS un prénom (deux parties différentes) → NE PAS appeler l'outil !
 
         RÈGLES DE VALIDATION :
