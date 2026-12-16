@@ -29,7 +29,7 @@ module LLM
               },
               required: %w[stable_id type_champ],
             },
-            justification: { type: 'string' },
+            justification: { type: 'string', description: "1 phrase courte, lue telle quelle par l'administrateur : le gain concret pour l'usager ou l'instructeur. Nomme le type comme dans l'interface (« Commune française actuelle », « Champ formaté »), jamais par son identifiant technique, et n'annonce aucune vérification que les options proposées ne font pas." },
           },
           additionalProperties: false,
         },
