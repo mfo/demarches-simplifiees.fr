@@ -20,7 +20,7 @@ module LLM
               },
               required: %w[stable_id],
             },
-            justification: { type: 'string', minLength: 5, maxLength: 150, description: '1 phrase courte (< 10 mots) expliquant la raison de cette suggestion. Ne mentionne pas les regles ex: (règle 1.3)' },
+            justification: { type: 'string', minLength: 5, maxLength: 150, description: "1 phrase courte (< 15 mots), lue telle quelle par l'administrateur : ce que la suggestion change réellement et pourquoi. Nomme les types comme dans l'interface (« Oui/Non », « Choix simple »), jamais par leur identifiant technique. Ne mentionne pas les règles ex: (règle 1.3)" },
           },
           required: %w[update justification],
         },
@@ -108,7 +108,7 @@ module LLM
             "stable_id": 123,
             "libelle": "Avez-vous sollicité un autre financeur public ?"
           },
-          "justification": "Transformation en question pour respecter la cohérence yes_no"
+          "justification": "Un champ Oui/Non se lit mieux sous forme de question."
         }
 
         **Exemple 4 : drop_down_list avec libellé affirmatif (ACCEPTÉ)**
@@ -136,7 +136,7 @@ module LLM
             "stable_id": 156,
             "libelle": "Vous êtes ?"
           },
-          "justification": "Transformation en question pour cohérence avec type drop_down_list"
+          "justification": "Une question introduit mieux les choix proposés."
         }
 
         **Exemple 5 : Libellé entièrement en MAJUSCULES (ACCEPTÉ)**
@@ -162,7 +162,7 @@ module LLM
             "stable_id": 201,
             "libelle": "Nom"
           },
-          "justification": "Correction casse : libellé ne doit pas être en majuscules"
+          "justification": "Un libellé en majuscules se lit moins facilement."
         }
 
         PÉRIMÈTRE D'ACTION :
