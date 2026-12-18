@@ -20,7 +20,7 @@ module LLM
               },
               required: %w[stable_id],
             },
-            justification: { type: 'string', minLength: 5, maxLength: 150, description: '1 phrase courte (< 10 mots) expliquant la raison de cette suggestion. Ne mentionne pas les regles ex: (règle 1.3)' },
+            justification: { type: 'string', minLength: 5, maxLength: 150, description: "1 phrase courte (< 15 mots), lue telle quelle par l'administrateur : ce que la suggestion change réellement et pourquoi. Nomme les types comme dans l'interface (« Oui/Non », « Choix simple »), jamais par leur identifiant technique. Si le libellé était déjà une question, dis ce que tu corriges vraiment (orthographe, ponctuation, longueur). Pour une description retirée, dis que le champ se comprend sans elle, jamais « auto-suffisant ». Ne mentionne pas les règles ex: (règle 1.3)" },
           },
           required: %w[update justification],
         },
@@ -108,7 +108,7 @@ module LLM
             "stable_id": 123,
             "libelle": "Avez-vous sollicité un autre financeur public ?"
           },
-          "justification": "Transformation en question pour respecter la cohérence yes_no"
+          "justification": "Un champ Oui/Non se lit mieux sous forme de question."
         }
 
         **Exemple 4 : drop_down_list avec libellé affirmatif (ACCEPTÉ)**
@@ -136,7 +136,7 @@ module LLM
             "stable_id": 156,
             "libelle": "Vous êtes ?"
           },
-          "justification": "Transformation en question pour cohérence avec type drop_down_list"
+          "justification": "Une question introduit mieux les choix proposés."
         }
 
         **Exemple 5 : Libellé entièrement en MAJUSCULES (ACCEPTÉ)**
@@ -162,7 +162,7 @@ module LLM
             "stable_id": 201,
             "libelle": "Nom"
           },
-          "justification": "Correction casse : libellé ne doit pas être en majuscules"
+          "justification": "Un libellé en majuscules se lit moins facilement."
         }
 
         PÉRIMÈTRE D'ACTION :
@@ -237,8 +237,12 @@ module LLM
         PRIORITÉ 2 : PRÉSERVATION DU CONTEXTE (ne pas casser l'existant)
 
         2.1. Sections (header_section)
-            • Éviter répétitions avec le titre de section
-              Si section "Projet" alors champs suivant = "Description", pas "Description du projet"
+            • Un libellé doit rester compréhensible SEUL : il est relu hors de sa section (récapitulatif, export, instruction)
+              Ne JAMAIS retirer d'un libellé la personne ou l'objet dont il parle
+              KO "Nom du représentant légal" → "Nom" (on ne sait plus de qui)
+              KO "Adresse du siège" → "Adresse" quand le formulaire demande aussi "Adresse de l'établissement"
+              KO "Email du référent" → "Email" (plusieurs personnes sont décrites dans le formulaire)
+              OK retirer une répétition mot pour mot du titre qui n'apporte rien : section "Projet", "Description du projet (projet)" → "Description du projet"
 
             • Vérifier la cohérence et la lecture naturelle des champs suivants
               Si section "Je déclare" alors libellés = actions déclarées Ex: "que les informations sont exactes"
@@ -273,6 +277,18 @@ module LLM
               OK "application de l'article 10-1 de la loi n° 2000-321..." (Référence légale)
               KO "Adjudication" → "Attribution" (perd la précision juridique pour un marché public)
               Si acronyme inconnu : le GARDER (choix métier de l'admin)
+
+        2.4. Précisions de l'admin (PRÉSERVATION STRICTE)
+            • Raccourcir ne doit JAMAIS retirer une information dont l'usager a besoin pour répondre :
+              condition ("si différent du nom de naissance", "le cas échéant", "si vous en disposez"),
+              seuil ou durée ("30 jours minimum", "de moins de 6 mois"), format attendu ("2 chiffres, 1 lettre, 4 chiffres"),
+              alternative ("facture OU bail + quittance"), personnes concernées ("ne concerne pas les premières demandes")
+              KO "Nom d'usage (si différent du nom de naissance)" → "Nom d'usage" (la condition est perdue)
+              KO "Numéro de matricule (2 chiffres, 1 lettre, 4 chiffres)" → "Numéro de matricule" (le format est perdu)
+              KO "Assurance, le cas échéant" → description "Joignez le justificatif d'assurance" (la pièce paraît obligatoire)
+              OK déplacer la précision, MOT POUR MOT, du libellé vers la description
+                 libellé "Nom d'usage", description "Si différent du nom de naissance"
+            • Si tu ne peux pas conserver toutes les précisions → NE PROPOSE RIEN pour ce champ
 
         PRIORITÉ 3 : SIMPLIFICATION
 

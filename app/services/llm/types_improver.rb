@@ -29,7 +29,7 @@ module LLM
               },
               required: %w[stable_id type_champ],
             },
-            justification: { type: 'string' },
+            justification: { type: 'string', description: "1 phrase courte, lue telle quelle par l'administrateur : le gain concret pour l'usager ou l'instructeur. Nomme le type comme dans l'interface (« Commune française actuelle », « Champ formaté »), jamais par son identifiant technique, et n'annonce aucune vérification que les options proposées ne font pas." },
           },
           additionalProperties: false,
         },
@@ -198,11 +198,15 @@ module LLM
 
         - annuaire_education : Identifiant établissement + données complètes
           OK "Établissement scolaire" (text) → annuaire_education
+          KO "Université ou école d'origine" (text) → garder text (hors annuaire : enseignement supérieur)
+          KO "Établissement fréquenté à l'étranger" (text) → garder text
 
         PRIORITÉ 2 : AUTO-COMPLÉTION VIA RÉFÉRENTIELS
 
         - communes : Sélection commune FR (nom, code INSEE, code postal, département)
           OK "Commune de résidence" (text) → communes
+          KO "Ville de naissance" (text) → garder text (peut être à l'étranger)
+          KO "Commune" (drop_down_list limitée aux communes d'un département) → garder drop_down_list
           KO "Adresse complète" (text) → utiliser "address" pas "communes"
 
         - departements : Sélection département FR
@@ -264,6 +268,7 @@ module LLM
           KO "Nom" → NE JAMAIS utiliser formatted pour texte libre
           KO "Description" → NE JAMAIS utiliser formatted
           KO "Titre" → NE JAMAIS utiliser formatted
+          KO "Matricule", "Code RH", "Numéro d'agrément", "Numéro de bureau", "Numéro de dossier" → garder le type actuel (code interne à une administration : son format ne t'est pas connu)
 
           IMPORTANT : Au moins une option *_accepted doit être true
           Options: letters_accepted, numbers_accepted, special_characters_accepted, min_character_length, max_character_length
@@ -294,10 +299,13 @@ module LLM
 
         - NE PAS transformer si le type actuel est déjà approprié
         - NE PAS utiliser "formatted" pour limiter la longueur de texte libre
+        - NE PAS utiliser "formatted" pour un code ou un numéro propre à une administration ou à un organisme : seuls les formats nationaux que tu connais avec certitude (code postal, immatriculation de véhicule, numéro de sécurité sociale) le justifient. N'invente jamais une longueur ou un jeu de caractères
         - NE PAS utiliser "integer_number" pour des codes/numéros métier sans validation numérique
         - NE PAS utiliser "pays" pour pays de naissance ou nationalité (manque pays historiques)
         - NE PAS transformer "address" en "communes" si l'adresse complète est nécessaire
         - NE PAS sur-spécialiser : un champ text libre doit rester text
+        - NE PAS utiliser un référentiel français (annuaire_education, communes, departements, regions) si une réponse légitime peut en sortir : lieu à l'étranger, lieu de naissance, établissement d'enseignement supérieur ou étranger. annuaire_education ne contient que les écoles, collèges et lycées français
+        - NE PAS remplacer une liste de choix (drop_down_list, multiple_drop_down_list) par un référentiel (communes, departements, regions, pays, annuaire_education) : ses choix sont une sélection voulue par l'administration (quelques départements, les communes d'un territoire, les établissements d'un secteur)
 
         >> Il vaut mieux ne faire AUCUNE proposition que de proposer une transformation inappropriée.
 
