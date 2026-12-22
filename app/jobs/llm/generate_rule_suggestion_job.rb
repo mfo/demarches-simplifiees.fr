@@ -8,14 +8,17 @@ class LLM::GenerateRuleSuggestionJob < ApplicationJob
   end
 
   def perform(suggestion, action:, user_id: nil)
-    suggestion.update!(state: :running, prompt_version: service(suggestion).prompt.version)
+    suggestion.update!(state: :running)
     items, token_usage = service(suggestion).generate_for(suggestion, action:, user_id:)
+    # the version describes the items in place: written only once a run's items replace them, or there are none
+    version = service(suggestion).prompt.version if items.any? || suggestion.llm_rule_suggestion_items.none?
     if items.any?
       LLMRuleSuggestionItem.transaction do
         suggestion.llm_rule_suggestion_items.delete_all
         LLMRuleSuggestionItem.insert_all!(items.map { it.merge(llm_rule_suggestion_id: suggestion.id) })
       end
     end
+    suggestion.prompt_version = version if version
     suggestion.update!(state: :completed, error: nil, token_usage: enhance_token_usage_with_cost(token_usage:))
   rescue StandardError => e
     error_details = "#{e.class}: #{e.message}\n#{e.backtrace.first(10).join("\n")}"
@@ -39,7 +42,7 @@ class LLM::GenerateRuleSuggestionJob < ApplicationJob
     @runner ||= LLM::Runner.new
     @service ||= begin
       service_class = LLM::Rule.new(suggestion.rule).service_class
-      service_class.new(runner: @runner)
+      service_class.new(runner: @runner).tap { it.prompt = LLM::Prompt.for(suggestion.rule, suggestion.procedure_revision.procedure) }
     end
   end
 end
