@@ -19,13 +19,18 @@ RSpec.describe LLM::GenerateRuleSuggestionJob, type: :job do
     expect { subject }.to change { suggestion.reload.state }.from('queued').to('completed')
   end
 
+  it 'records the version of the prompt the suggestion is generated with' do
+    allow_any_instance_of(LLM::LabelImprover).to receive(:generate_for).and_return([[], token_usage])
+    expect { subject }.to change { suggestion.reload.prompt_version }.from(nil).to('v1')
+  end
+
   it 'persists returned items and marks completed' do
     items = [
       { op_kind: 'update', stable_id: 1, payload: { 'stable_id' => 1, 'libelle' => 'Libellé 1' } },
       { op_kind: 'update', stable_id: 2, payload: { 'stable_id' => 2, 'libelle' => 'Libellé 2' } },
     ]
 
-    service = instance_double(LLM::LabelImprover, generate_for: [items, token_usage])
+    service = instance_double(LLM::LabelImprover, generate_for: [items, token_usage], prompt: LLM::Prompt.load('improve_label'))
     allow(LLM::LabelImprover).to receive(:new).and_return(service)
 
     subject
@@ -40,7 +45,7 @@ RSpec.describe LLM::GenerateRuleSuggestionJob, type: :job do
   end
 
   it 'marks the suggestion as failed when the service raises' do
-    service = instance_double(LLM::LabelImprover)
+    service = instance_double(LLM::LabelImprover, prompt: LLM::Prompt.load('improve_label'))
     allow(LLM::LabelImprover).to receive(:new).and_return(service)
     allow(service).to receive(:generate_for).and_raise(StandardError.new('Test error'))
 

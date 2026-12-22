@@ -8,7 +8,7 @@ class LLM::GenerateRuleSuggestionJob < ApplicationJob
   end
 
   def perform(suggestion, action:, user_id: nil)
-    suggestion.update!(state: :running)
+    suggestion.update!(state: :running, prompt_version: service(suggestion).prompt.version)
     items, token_usage = service(suggestion).generate_for(suggestion, action:, user_id:)
     if items.any?
       LLMRuleSuggestionItem.transaction do
